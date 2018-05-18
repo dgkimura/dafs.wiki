@@ -41,3 +41,26 @@ cp ../build/dependencies/paxos/paxos-prefix/src/paxos-build/dependencies/boost/b
 #lldb -- ../build/src/dafs-server --identity=${IDENTITY} --port=$((${NODE_NUMBER}+9000))
 popd
 ```
+
+In order to manually inspect the replica set files you can use following script:
+```bash
+#!/bin/bash
+#
+# $ sh test.sh 1
+# $ sh test.sh 2
+# $ sh test.sh 3
+
+for i in `seq 1 $1`;
+do
+    echo "Node $i"
+    echo "  minus:"
+    cat node-$i/p-minus/paxos.replicaset
+    echo "  zero:"
+    cat node-$i/p-zero/paxos.replicaset
+    echo "  plus:"
+    cat node-$i/p-plus/paxos.replicaset
+
+    echo ""
+    echo ""
+done
+```
