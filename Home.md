@@ -1,66 +1,7 @@
-Welcome to the dafs wiki!
+Design
 
-Below script is a way to start multiple servers on a single machine.
+The dafs project uses a decentralized, self-healing ring-model architecture. What this means is that no single entity knows about the entire system and that each entity is fault-tolerant. These features allow the system to scale-out with minimal maintenance cost.
 
-```bash
-#!/bin/bash
-#
-# $ sh setup.sh 1
-# $ sh setup.sh 2
-# $ sh setup.sh 3
+Files in the system are represented as a collection of blocks. Blocks are replicated on multiple servers through a replication library. Each block and each server have unqiue identifiers. Given that an identifier can be represented as a number, then each block is guaranteed to most closely match a single server. What this means is that the system can be thought of as a map of blocks to servers and if we know the identity of the servers then we also know where any given block is located.
 
-NODE_NUMBER=$1
-IDENTITY="$((10000000+${1}))-0000-0000-0000-000000000000"
-
-mkdir -p node-${NODE_NUMBER}
-pushd node-${NODE_NUMBER}
-
-# XXX: Assume max nodes is 50...
-echo "port = $(((${NODE_NUMBER-1})*4+7050))"
-echo "port = $(((${NODE_NUMBER-1})*4+8050))"
-echo "port = $(((${NODE_NUMBER-1})*4+9050))"
-echo "identity=${IDENTITY}" 
-
-echo "[node]" > config.ini
-echo "[partition-minus]" >> config.ini
-echo "port = $(((${NODE_NUMBER-1})*4+7050))" >> config.ini
-echo "ping-interval-in-seconds = 1" >> config.ini
-echo "[partition-zero]" >> config.ini
-echo "port = $(((${NODE_NUMBER-1})*4+8050))" >> config.ini
-echo "ping-interval-in-seconds = 1" >> config.ini
-echo "[partition-plus]" >> config.ini
-echo "port = $(((${NODE_NUMBER-1})*4+9050))" >> config.ini
-echo "ping-interval-in-seconds = 1" >> config.ini
-ulimit -c unlimited
-
-# Run
-cp ../build/dependencies/paxos/paxos-prefix/src/paxos-build/dependencies/boost/boost-prefix/lib/* .
-../build/src/dafs-server --identity=${IDENTITY} --port=$((${NODE_NUMBER}+9000))
-
-# Attach DEBUGGER
-#lldb -- ../build/src/dafs-server --identity=${IDENTITY} --port=$((${NODE_NUMBER}+9000))
-popd
-```
-
-In order to manually inspect the replica set files you can use following script:
-```bash
-#!/bin/bash
-#
-# $ sh test.sh 1
-# $ sh test.sh 2
-# $ sh test.sh 3
-
-for i in `seq 1 $1`;
-do
-    echo "Node $i"
-    echo "  minus:"
-    cat node-$i/p-minus/paxos.replicaset
-    echo "  zero:"
-    cat node-$i/p-zero/paxos.replicaset
-    echo "  plus:"
-    cat node-$i/p-plus/paxos.replicaset
-
-    echo ""
-    echo ""
-done
-```
+A client knows how the blocks are used to represent a file. This decoupling means that a server has no concept of a file. Instead a server is only concerned with ensuring that blocks are safely replicated and returned to the client on request.
